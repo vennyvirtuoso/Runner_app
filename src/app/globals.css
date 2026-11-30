@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --accent-color: #34d399;
+  --scrollbar-track: #18181b;
+  --scrollbar-thumb: #3f3f46;
+  accent-color: var(--accent-color);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+html,
+body {
+  background-color: #09090b;
+  color: #f4f4f5;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Native <dialog> modal best practices:
+   Scope display to dialog[open] and prevent scroll chaining under modals
+   without locking html/body overflow. */
+dialog.runner-dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  max-width: min(32rem, calc(100vw - 1.5rem));
+  width: 100%;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: visible;
+}
+
+dialog.runner-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.runner-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.runner-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
