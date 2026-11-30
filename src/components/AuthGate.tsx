@@ -11,6 +11,7 @@ import {
   Phone,
   User,
   Building2,
+  KeyRound,
 } from "lucide-react";
 import type { UserProfile } from "@/types/runner";
 
@@ -22,7 +23,8 @@ interface AuthGateProps {
   onSignInWithName: (
     name: string,
     phone: string,
-    hostelOrDept: string
+    hostelOrDept: string,
+    pin: string
   ) => Promise<void>;
   onSignInWithGoogle: () => Promise<void>;
   onSelectDemoPersona?: (userId: string) => Promise<void>;
@@ -38,6 +40,7 @@ export function AuthGate({
   onSelectDemoPersona,
 }: AuthGateProps) {
   const [name, setName] = useState(prefilledName);
+  const [pin, setPin] = useState("");
   const [phone, setPhone] = useState("");
   const [hostelOrDept, setHostelOrDept] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,7 +55,7 @@ export function AuthGate({
     setLoading(true);
     setError(null);
     try {
-      await onSignInWithName(name, phone, hostelOrDept);
+      await onSignInWithName(name, phone, hostelOrDept, pin);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
     } finally {
@@ -108,26 +111,55 @@ export function AuthGate({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label
-              htmlFor="checkin-name"
-              className="mb-1.5 block text-xs font-medium text-zinc-300"
-            >
-              Your Name *
-            </label>
-            <div className="relative">
-              <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-              <input
-                id="checkin-name"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Vijendra / Rahul"
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pl-9 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
-              />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="checkin-name"
+                className="mb-1.5 block text-xs font-medium text-zinc-300"
+              >
+                Your Name *
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <input
+                  id="checkin-name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Nachiketa / Vijendra"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pl-9 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="checkin-pin"
+                className="mb-1.5 block text-xs font-medium text-zinc-300"
+              >
+                4-Digit PIN
+              </label>
+              <div className="relative">
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <input
+                  id="checkin-pin"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  placeholder="e.g. 1234"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pl-9 pr-3 font-mono text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
+
+          <p className="text-[11px] text-zinc-500">
+            Returning student? Enter the exact same Name (and PIN, if set) to
+            automatically recover your War Room &amp; squads.
+          </p>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

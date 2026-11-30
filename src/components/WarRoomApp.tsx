@@ -265,8 +265,8 @@ export function WarRoomApp() {
         pendingJoinCode={pendingJoinCode}
         prefilledName={prefilledName}
         demoPersonas={demoPersonas}
-        onSignInWithName={async (name, phone, dept) => {
-          const profile = await repo.signInWithName(name, phone, dept);
+        onSignInWithName={async (name, phone, dept, pin) => {
+          const profile = await repo.signInWithName(name, phone, dept, pin);
           setUser(profile);
           await refreshData(profile);
         }}

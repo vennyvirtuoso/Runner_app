@@ -47,7 +47,12 @@ export interface AddShortlistInput {
 export interface RunnerRepository {
   mode: "supabase" | "demo";
   getCurrentUser(): Promise<UserProfile | null>;
-  signInWithName(name: string, phone: string, hostelOrDept?: string): Promise<UserProfile>;
+  signInWithName(
+    name: string,
+    phone: string,
+    hostelOrDept?: string,
+    pin?: string
+  ): Promise<UserProfile>;
   signInWithGoogle(): Promise<void>;
   switchDemoPersona?(userId: string): Promise<UserProfile>;
   getDemoPersonas?(): UserProfile[];
@@ -435,12 +440,14 @@ class LocalDemoRepository implements RunnerRepository {
   async signInWithName(
     name: string,
     phone: string,
-    hostelOrDept = ""
+    hostelOrDept = "",
+    _pin = ""
   ): Promise<UserProfile> {
+    void _pin;
     const db = this.readDb();
     const trimmed = name.trim();
     const existing = db.users.find(
-      (u) => u.name.toLowerCase() === trimmed.toLowerCase()
+      (u) => u.name.trim().toLowerCase() === trimmed.toLowerCase()
     );
     if (existing) {
       existing.phone = phone.trim() || existing.phone;
@@ -977,12 +984,15 @@ class SupabaseRepository implements RunnerRepository {
   async signInWithName(
     name: string,
     phone: string,
-    hostelOrDept = ""
+    hostelOrDept = "",
+    pin = ""
   ): Promise<UserProfile> {
     const supabase = this.client();
     let {
       data: { user },
     } = await supabase.auth.getUser();
+
+    const wasSignedOut = !user;
 
     if (!user) {
       const { data, error } = await supabase.auth.signInAnonymously({
@@ -997,22 +1007,64 @@ class SupabaseRepository implements RunnerRepository {
       user = data.user;
     }
 
-    const profileRow = {
-      id: user.id,
-      name: name.trim(),
-      phone: phone.trim(),
-      hostel_or_dept: hostelOrDept.trim(),
-    };
-    const { error: profileErr } = await supabase
-      .from("profiles")
-      .upsert(profileRow);
-    if (profileErr) throw new Error(profileErr.message);
+    const { data: claimed, error: rpcError } = await supabase.rpc(
+      "claim_or_create_profile",
+      {
+        p_name: name.trim(),
+        p_phone: phone.trim(),
+        p_hostel_or_dept: hostelOrDept.trim(),
+        p_pin: pin.trim(),
+      }
+    );
+
+    if (!rpcError && Array.isArray(claimed) && claimed.length > 0) {
+      const row = claimed[0] as {
+        id: string;
+        name: string;
+        phone: string;
+        hostel_or_dept: string;
+      };
+      return {
+        id: row.id,
+        name: row.name,
+        phone: row.phone ?? "",
+        hostelOrDept: row.hostel_or_dept ?? "",
+      };
+    }
+
+    if (rpcError) {
+      // Surface PIN mismatch errors immediately and clean up freshly-created anon session
+      if (rpcError.message.toLowerCase().includes("pin")) {
+        if (wasSignedOut) {
+          await supabase.auth.signOut();
+        }
+        throw new Error(rpcError.message);
+      }
+      // If SQL migration hasn't been run yet, fall back to direct profile upsert
+      const profileRow = {
+        id: user.id,
+        name: name.trim(),
+        phone: phone.trim(),
+        hostel_or_dept: hostelOrDept.trim(),
+      };
+      const { error: profileErr } = await supabase
+        .from("profiles")
+        .upsert(profileRow);
+      if (profileErr) throw new Error(profileErr.message);
+
+      return {
+        id: user.id,
+        name: profileRow.name,
+        phone: profileRow.phone,
+        hostelOrDept: profileRow.hostel_or_dept,
+      };
+    }
 
     return {
       id: user.id,
-      name: profileRow.name,
-      phone: profileRow.phone,
-      hostelOrDept: profileRow.hostel_or_dept,
+      name: name.trim(),
+      phone: phone.trim(),
+      hostelOrDept: hostelOrDept.trim(),
     };
   }
 
